@@ -1,0 +1,6 @@
+{
+  "name": "ScrubMark",
+  "description": "Frame-accurate video review and timestamped feedback platform built on the MERN stack (MongoDB, Express, React, React Router, Mongoose).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
