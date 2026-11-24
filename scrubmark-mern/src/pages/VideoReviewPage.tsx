@@ -38,7 +38,6 @@ export function VideoReviewPage({ user, onLogin }: VideoReviewPageProps) {
   const [copied, setCopied] = useState(false);
   const [guestNameInput, setGuestNameInput] = useState('');
 
-  // Mobile Bottom Drawer State ('expanded' | 'collapsed')
   const [isDrawerExpanded, setIsDrawerExpanded] = useState(true);
   const [activeTab, setActiveTab] = useState<'active' | 'resolved'>('active');
 
@@ -65,7 +64,6 @@ export function VideoReviewPage({ user, onLogin }: VideoReviewPageProps) {
     loadRoom();
   }, [videoId]);
 
-  // Poll YouTube player timestamp every 150ms
   useEffect(() => {
     const interval = setInterval(() => {
       if (playerRef.current && typeof playerRef.current.getCurrentTime === 'function') {
@@ -84,7 +82,58 @@ export function VideoReviewPage({ user, onLogin }: VideoReviewPageProps) {
     return () => clearInterval(interval);
   }, []);
 
-  // Prompt unauthenticated client reviewers for their display name
+  useEffect(() => {
+    if (video?.project_name) {
+      document.title = `${video.project_name} — ScrubMark`;
+    }
+    return () => {
+      document.title = 'ScrubMark — Frame-Accurate Video Review';
+    };
+  }, [video?.project_name]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (playerRef.current) {
+          const state = playerRef.current.getPlayerState?.();
+          if (state === 1) {
+            playerRef.current.pauseVideo();
+            setIsPlaying(false);
+          } else {
+            playerRef.current.playVideo();
+            setIsPlaying(true);
+          }
+        }
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        if (playerRef.current?.getCurrentTime) {
+          const next = Math.max(0, (playerRef.current.getCurrentTime() || 0) - 5);
+          playerRef.current.seekTo(next, true);
+          setCurrentTimestamp(next);
+        }
+      } else if (e.code === 'ArrowRight') {
+        e.preventDefault();
+        if (playerRef.current?.getCurrentTime) {
+          const next = Math.max(0, (playerRef.current.getCurrentTime() || 0) + 5);
+          playerRef.current.seekTo(next, true);
+          setCurrentTimestamp(next);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   if (!user) {
     const handleGuestJoin = (e: React.FormEvent) => {
       e.preventDefault();
@@ -252,7 +301,6 @@ export function VideoReviewPage({ user, onLogin }: VideoReviewPageProps) {
 
   return (
     <div className="h-[100dvh] flex flex-col bg-neutral-950 text-white overflow-hidden">
-      {/* Compact Sticky Top Bar (Follows 3-Zone Contract) */}
       <header className="h-14 border-b border-neutral-800 px-3 sm:px-6 flex items-center justify-between gap-4 shrink-0 bg-neutral-950 z-20">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
@@ -292,9 +340,7 @@ export function VideoReviewPage({ user, onLogin }: VideoReviewPageProps) {
         </div>
       </header>
 
-      {/* Main Split Workspace (Desktop Side-by-Side / Mobile Stacked Player + Bottom Drawer) */}
       <div className="flex-1 flex flex-col lg:flex-row min-h-0 relative overflow-hidden">
-        {/* Top / Left: 16:9 Media Stage + Interactive Marker Timeline + Touch Transport Bar */}
         <div className="w-full lg:flex-1 flex flex-col bg-black shrink-0 lg:shrink">
           <div className="w-full aspect-video lg:aspect-auto lg:flex-1 relative bg-black">
             {isDrive ? (
@@ -334,7 +380,6 @@ export function VideoReviewPage({ user, onLogin }: VideoReviewPageProps) {
             )}
           </div>
 
-          {/* Interactive Marker Scrub Timeline Bar (for YouTube cuts when duration is known) */}
           {!isDrive && duration > 0 && (
             <div className="h-7 bg-neutral-950 border-t border-neutral-900 px-3 sm:px-5 flex items-center gap-3 shrink-0">
               <div
@@ -378,7 +423,6 @@ export function VideoReviewPage({ user, onLogin }: VideoReviewPageProps) {
             </div>
           )}
 
-          {/* Mobile & Desktop Touch-Ready Transport Bar (44px+ touch hitboxes) */}
           <div className="h-14 bg-neutral-950 border-t border-neutral-800 px-3 sm:px-5 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-1.5">
               {!isDrive && (
@@ -429,14 +473,12 @@ export function VideoReviewPage({ user, onLogin }: VideoReviewPageProps) {
           </div>
         </div>
 
-        {/* Bottom Drawer (Mobile) / Right Sidebar (Desktop) for Review Notes */}
         <aside
           className={clsx(
             'w-full lg:w-96 bg-neutral-900 border-t lg:border-t-0 lg:border-l border-neutral-800 flex flex-col transition-all duration-200',
             isDrawerExpanded ? 'flex-1 min-h-0' : 'h-14 lg:h-full lg:flex-1'
           )}
         >
-          {/* Drawer Grab Handle & Header */}
           <div className="px-4 py-2.5 border-b border-neutral-800 bg-neutral-950 flex items-center justify-between shrink-0">
             <button
               type="button"
@@ -453,7 +495,6 @@ export function VideoReviewPage({ user, onLogin }: VideoReviewPageProps) {
               </span>
             </button>
 
-            {/* Interactive Segmented Filter Control */}
             <div className="flex items-center gap-1 bg-neutral-900 p-1 rounded-lg border border-neutral-800">
               <button
                 type="button"
@@ -482,7 +523,6 @@ export function VideoReviewPage({ user, onLogin }: VideoReviewPageProps) {
             </div>
           </div>
 
-          {/* Scrollable Notes List */}
           {isDrawerExpanded && (
             <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2.5 min-h-0">
               {displayedNotes.length === 0 ? (
@@ -494,11 +534,18 @@ export function VideoReviewPage({ user, onLogin }: VideoReviewPageProps) {
               ) : (
                 displayedNotes.map((note) => {
                   const canDelete = isOwner || note.user_id === user.id;
+                  const isNearCurrentFrame =
+                    Math.abs(note.timestamp_seconds - currentTimestamp) < 1.5;
                   return (
                     <div
                       key={note.id}
                       onClick={() => jumpToTime(note.timestamp_seconds)}
-                      className="p-3 rounded-xl bg-neutral-950/70 hover:bg-neutral-950 border border-neutral-800 hover:border-purple-500/50 transition-colors cursor-pointer"
+                      className={clsx(
+                        'p-3 rounded-xl border transition-colors cursor-pointer',
+                        isNearCurrentFrame
+                          ? 'bg-neutral-950 border-purple-500/70'
+                          : 'bg-neutral-950/70 hover:bg-neutral-950 border-neutral-800 hover:border-purple-500/50'
+                      )}
                     >
                       <div className="flex items-center justify-between gap-2 mb-1">
                         <div className="flex items-center gap-2 text-xs">
@@ -559,7 +606,6 @@ export function VideoReviewPage({ user, onLogin }: VideoReviewPageProps) {
             </div>
           )}
 
-          {/* Bottom-Anchored Comment Composer */}
           <form
             onSubmit={submitComment}
             className="p-3 border-t border-neutral-800 bg-neutral-950 shrink-0 space-y-2"

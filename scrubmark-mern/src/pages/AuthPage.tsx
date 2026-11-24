@@ -19,7 +19,10 @@ export function AuthPage({ mode, user, onLogin }: AuthPageProps) {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Redirect authenticated creators straight to dashboard
+  React.useEffect(() => {
+    setError(null);
+  }, [mode]);
+
   if (user && !user.id.startsWith('client_')) {
     return <Navigate to="/dashboard" replace />;
   }
@@ -89,7 +92,6 @@ export function AuthPage({ mode, user, onLogin }: AuthPageProps) {
     const raw = guestLinkInput.trim();
     if (!raw) return;
 
-    // Extract videoId from full URL or direct ID
     const reviewMatch = raw.match(/\/review\/([a-zA-Z0-9_-]+)/);
     const legacyMatch = raw.match(/[?&]v=([a-zA-Z0-9_-]+)/);
     const targetId = reviewMatch?.[1] || legacyMatch?.[1] || raw;
@@ -98,7 +100,6 @@ export function AuthPage({ mode, user, onLogin }: AuthPageProps) {
 
   return (
     <div className="min-h-[100dvh] bg-neutral-950 text-neutral-100 flex flex-col">
-      {/* Top Bar Contract: 3 Zones */}
       <header className="h-16 border-b border-neutral-800/80 px-6 lg:px-10 flex items-center justify-between gap-8 shrink-0">
         <Link
           to="/"
@@ -122,13 +123,17 @@ export function AuthPage({ mode, user, onLogin }: AuthPageProps) {
           </a>
           <Link
             to="/login"
-            className="hover:text-white transition-colors whitespace-nowrap shrink-0"
+            className={`transition-colors whitespace-nowrap shrink-0 ${
+              mode === 'login' ? 'text-white' : 'hover:text-white'
+            }`}
           >
             Creator Sign In
           </Link>
           <Link
             to="/register"
-            className="hover:text-white transition-colors whitespace-nowrap shrink-0"
+            className={`transition-colors whitespace-nowrap shrink-0 ${
+              mode === 'register' ? 'text-white' : 'hover:text-white'
+            }`}
           >
             Create Account
           </Link>
@@ -146,9 +151,7 @@ export function AuthPage({ mode, user, onLogin }: AuthPageProps) {
         </div>
       </header>
 
-      {/* Main Split Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-6 lg:px-10 py-10 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-        {/* Left Column: Editorial Value Proposition & Client Room Quick Join */}
         <div className="lg:col-span-7 space-y-8">
           <div className="space-y-4">
             <div className="flex items-center gap-2 text-xs text-neutral-400 font-mono tabular-nums">
@@ -173,7 +176,6 @@ export function AuthPage({ mode, user, onLogin }: AuthPageProps) {
             </p>
           </div>
 
-          {/* Workflow Proof Strip (No Nested Cards, Clean Hairline Dividers) */}
           <div
             id="workflow"
             className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 border-t border-neutral-800/80"
@@ -212,7 +214,6 @@ export function AuthPage({ mode, user, onLogin }: AuthPageProps) {
             </div>
           </div>
 
-          {/* Client / Guest Reviewer Direct Room Join */}
           <div id="sources" className="pt-6 border-t border-neutral-800/80 max-w-xl">
             <form onSubmit={handleOpenReviewLink} className="space-y-2.5">
               <label className="block text-xs font-medium text-neutral-300">
@@ -238,7 +239,6 @@ export function AuthPage({ mode, user, onLogin }: AuthPageProps) {
           </div>
         </div>
 
-        {/* Right Column: Creator Authentication Card */}
         <div className="lg:col-span-5">
           <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 sm:p-8 space-y-6">
             <div className="space-y-1.5">
@@ -257,7 +257,6 @@ export function AuthPage({ mode, user, onLogin }: AuthPageProps) {
               </p>
             </div>
 
-            {/* Segmented Mode Switcher */}
             <div className="grid grid-cols-2 gap-1 p-1 bg-neutral-950 rounded-xl border border-neutral-800">
               <Link
                 to="/login"

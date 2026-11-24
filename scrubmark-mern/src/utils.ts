@@ -19,19 +19,16 @@ export function extractVideoSource(input: string): ParsedVideoSource | null {
   const raw = input.trim();
   if (!raw) return null;
 
-  // 1. Check Google Drive File URL: https://drive.google.com/file/d/<FILE_ID>/view
   const driveFileMatch = raw.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]{15,})/i);
   if (driveFileMatch?.[1]) {
     return { id: driveFileMatch[1], sourceType: 'google_drive' };
   }
 
-  // Check Google Drive ?id=<FILE_ID>
   const driveQueryMatch = raw.match(/drive\.google\.com\/.*[?&]id=([a-zA-Z0-9_-]{15,})/i);
   if (driveQueryMatch?.[1]) {
     return { id: driveQueryMatch[1], sourceType: 'google_drive' };
   }
 
-  // 2. Check YouTube URL formats (watch?v=, youtu.be/, embed/, shorts/, live/)
   const ytMatch = raw.match(
     /(?:youtube\.com\/(?:watch\?.*v=|embed\/|v\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i
   );
@@ -39,12 +36,10 @@ export function extractVideoSource(input: string): ParsedVideoSource | null {
     return { id: ytMatch[1], sourceType: 'youtube' };
   }
 
-  // 3. Raw 11-character YouTube Video ID
   if (/^[a-zA-Z0-9_-]{11}$/.test(raw)) {
     return { id: raw, sourceType: 'youtube' };
   }
 
-  // 4. Raw Google Drive File ID (typically 25-44 alphanumeric characters)
   if (/^[a-zA-Z0-9_-]{25,50}$/.test(raw)) {
     return { id: raw, sourceType: 'google_drive' };
   }

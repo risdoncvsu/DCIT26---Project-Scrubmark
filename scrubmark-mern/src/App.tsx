@@ -1,10 +1,25 @@
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useSearchParams } from 'react-router-dom';
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  useSearchParams,
+  useLocation,
+} from 'react-router-dom';
 import type { User } from './types.ts';
 import { buildAuthHeaders } from './utils.ts';
 import { AuthPage } from './pages/AuthPage.tsx';
 import { DashboardPage } from './pages/DashboardPage.tsx';
 import { VideoReviewPage } from './pages/VideoReviewPage.tsx';
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
 
 function RootRedirect({ user }: { user: User | null }) {
   const [searchParams] = useSearchParams();
@@ -13,6 +28,19 @@ function RootRedirect({ user }: { user: User | null }) {
     return <Navigate to={`/review/${legacyVideoId}`} replace />;
   }
   return <Navigate to={user && !user.id.startsWith('client_') ? '/dashboard' : '/login'} replace />;
+}
+
+function ProtectedCreatorRoute({
+  user,
+  children,
+}: {
+  user: User | null;
+  children: React.ReactElement;
+}) {
+  if (!user || user.id.startsWith('client_')) {
+    return <Navigate to="/login" replace />;
+  }
+  return children;
 }
 
 export default function App() {
@@ -36,7 +64,6 @@ export default function App() {
     localStorage.removeItem('scrubmark_user');
   };
 
-  // Verify stored creator session against the active database (refreshes demo user ID if DB changed)
   useEffect(() => {
     if (!user || user.id.startsWith('client_')) return;
     let cancelled = false;
@@ -53,7 +80,6 @@ export default function App() {
           }
           return;
         }
-        // If demo user ID changed after connecting to Atlas, silently re-sync demo session
         if (user.email === 'demo@scrubmark.io') {
           const loginRes = await fetch('/api/auth/login', {
             method: 'POST',
@@ -66,7 +92,6 @@ export default function App() {
           }
         }
       } catch {
-        // ignore transient network check
       }
     };
 
@@ -78,6 +103,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <Routes>
         <Route path="/" element={<RootRedirect user={user} />} />
         <Route
@@ -91,17 +117,16 @@ export default function App() {
         <Route
           path="/dashboard"
           element={
-            user && !user.id.startsWith('client_') ? (
-              <DashboardPage user={user} onLogout={handleLogout} />
-            ) : (
-              <Navigate to="/login" replace />
-            )
+            <ProtectedCreatorRoute user={user}>
+              <DashboardPage user={user as User} onLogout={handleLogout} />
+            </ProtectedCreatorRoute>
           }
         />
         <Route
           path="/review/:videoId"
           element={<VideoReviewPage user={user} onLogin={handleLogin} />}
         />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

@@ -46,18 +46,15 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Filter & Search state
   const [searchQuery, setSearchQuery] = useState('');
   const [sourceFilter, setSourceFilter] = useState<'all' | 'youtube' | 'google_drive'>('all');
 
-  // Create Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [projectName, setProjectName] = useState('');
   const [videoUrlInput, setVideoUrlInput] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
 
-  // Copy Link & Delete state
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
@@ -83,6 +80,17 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
   useEffect(() => {
     fetchVideos();
   }, [user.id]);
+
+  useEffect(() => {
+    if (!isModalOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isModalOpen]);
 
   const handleCreateVideo = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -142,7 +150,6 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
         setConfirmDeleteId(null);
       }
     } catch {
-      // ignore
     }
   };
 
@@ -172,7 +179,6 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
 
   return (
     <div className="min-h-[100dvh] bg-neutral-950 text-neutral-100 flex flex-col">
-      {/* Top Bar Contract: 3 Zones */}
       <header className="h-16 border-b border-neutral-800 px-4 sm:px-8 flex items-center justify-between gap-8 shrink-0 bg-neutral-950">
         <Link
           to="/dashboard"
@@ -213,9 +219,7 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
         </div>
       </header>
 
-      {/* Workspace Body */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-8 space-y-8">
-        {/* Workspace Header & Account Strip */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-neutral-800/80">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-xs text-neutral-400 font-mono tabular-nums">
@@ -242,7 +246,6 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
           </div>
         </div>
 
-        {/* Filter & Search Toolbar */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
           <div className="relative flex-1 max-w-md">
             <Search
@@ -258,7 +261,6 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
             />
           </div>
 
-          {/* Interactive Segmented Source Filter */}
           <div className="flex items-center gap-1 p-1 bg-neutral-900 border border-neutral-800 rounded-xl self-start sm:self-auto">
             <button
               type="button"
@@ -299,7 +301,6 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
           </div>
         </div>
 
-        {/* Error Banner */}
         {error && (
           <div className="p-4 rounded-xl bg-red-950/40 border border-red-800/60 text-xs text-red-200 flex items-center justify-between">
             <span>{error}</span>
@@ -313,7 +314,6 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
           </div>
         )}
 
-        {/* Loading / Empty / Populated Project Grid */}
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[1, 2, 3].map((n) => (
@@ -369,7 +369,6 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
                   onClick={() => navigate(`/review/${video.id}`)}
                   className="group bg-neutral-900 border border-neutral-800 hover:border-purple-500/60 rounded-2xl overflow-hidden flex flex-col transition-colors cursor-pointer"
                 >
-                  {/* 16:9 Media Preview Surface */}
                   <div className="aspect-video bg-neutral-950 relative overflow-hidden border-b border-neutral-800">
                     {!isDrive ? (
                       <img
@@ -383,7 +382,6 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
                       />
                     ) : null}
 
-                    {/* Resilient Fallback & Scrim */}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent flex flex-col justify-between p-3.5">
                       <div className="flex items-center justify-between text-xs font-mono tabular-nums text-neutral-300">
                         <span>{isDrive ? 'Google Drive Cut' : 'YouTube Cut'}</span>
@@ -409,7 +407,6 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
                     </div>
                   </div>
 
-                  {/* Card Body */}
                   <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                     <div className="space-y-1">
                       <h2 className="text-base font-semibold text-white group-hover:text-purple-300 transition-colors line-clamp-1">
@@ -422,7 +419,6 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
                       </div>
                     </div>
 
-                    {/* Action Footer */}
                     <div
                       className="pt-3.5 border-t border-neutral-800/80 flex items-center justify-between gap-2"
                       onClick={(e) => e.stopPropagation()}
@@ -481,10 +477,15 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
         )}
       </main>
 
-      {/* New Video Review Room Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-          <div className="w-full max-w-lg bg-neutral-900 border border-neutral-800 rounded-2xl p-6 space-y-5">
+        <div
+          onClick={() => setIsModalOpen(false)}
+          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg bg-neutral-900 border border-neutral-800 rounded-2xl p-6 space-y-5"
+          >
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-bold text-white">New Video Review Room</h2>
@@ -536,7 +537,6 @@ export function DashboardPage({ user, onLogout }: DashboardPageProps) {
                 />
               </div>
 
-              {/* Quick Sample Presets for Instant Testing */}
               <div className="space-y-2 pt-1">
                 <span className="block text-xs text-neutral-400">
                   Or load a sample open-movie review cut:
