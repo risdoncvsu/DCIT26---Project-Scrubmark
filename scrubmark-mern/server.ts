@@ -44,6 +44,10 @@ async function startServer() {
     next();
   });
 
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true, storage: db.getStorageMode() });
+  });
+
   app.post('/api/auth/register', async (req, res) => {
     try {
       const { name, email, password } = req.body;
