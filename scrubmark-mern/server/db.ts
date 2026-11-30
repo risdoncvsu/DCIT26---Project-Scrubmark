@@ -7,6 +7,7 @@ import { CommentModel, IComment } from './models/Comment.ts';
 
 let memoryServer: MongoMemoryServer | null = null;
 let isNativeMongoConnected = false;
+let storageMode: 'mongodb' | 'in-memory' = 'in-memory';
 
 const fallbackUsers = new Map<string, IUser>();
 const fallbackVideos = new Map<string, IVideo>();
@@ -27,17 +28,19 @@ export async function connectDatabase(): Promise<void> {
   if (!isPlaceholderUri && uri) {
     try {
       await mongoose.connect(uri, {
-        serverSelectionTimeoutMS: 4000,
+        serverSelectionTimeoutMS: 15000,
         family: 4,
       });
       isNativeMongoConnected = true;
+      storageMode = 'mongodb';
       console.log('Connected to MongoDB Atlas / External MongoDB instance.');
       await seedInitialWorkspace();
       return;
-    } catch {
+    } catch (err) {
       await mongoose.disconnect().catch(() => {});
       console.log(
-        'MONGODB_URI unreachable (verify Atlas Network Access allows 0.0.0.0/0); activating in-memory MongoDB store.'
+        'MONGODB_URI unreachable (verify Atlas Network Access allows 0.0.0.0/0); activating in-memory MongoDB store.',
+        err instanceof Error ? err.message : ''
       );
     }
   }
@@ -51,10 +54,12 @@ export async function connectDatabase(): Promise<void> {
     const memoryUri = memoryServer.getUri();
     await mongoose.connect(memoryUri);
     isNativeMongoConnected = true;
+    storageMode = 'in-memory';
     console.log('Connected to local In-Memory MongoDB Server.');
   } catch {
     await mongoose.disconnect().catch(() => {});
     isNativeMongoConnected = false;
+    storageMode = 'in-memory';
     console.log('Using Mongoose HydratedDocument in-memory persistence store.');
   }
 
@@ -62,7 +67,8 @@ export async function connectDatabase(): Promise<void> {
 }
 
 export const db = {
-  isNativeConnected: () => isNativeMongoConnected && mongoose.connection.readyState === 1,
+  isNativeConnected: () => isNativeMongoConnected,
+  getStorageMode: () => storageMode,
 
   users: {
     async findOneByEmail(email: string): Promise<IUser | null> {
