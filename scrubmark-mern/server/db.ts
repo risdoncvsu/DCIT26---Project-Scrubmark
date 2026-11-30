@@ -16,7 +16,7 @@ const fallbackComments = new Map<string, IComment>();
 mongoose.connection.on('error', () => {});
 
 export async function connectDatabase(): Promise<void> {
-  const uri = process.env.MONGODB_URI?.trim();
+  const uri = process.env.MONGODB_URI?.trim().replace(/^["']|["']$/g, '');
 
   const isPlaceholderUri =
     !uri ||
@@ -33,7 +33,9 @@ export async function connectDatabase(): Promise<void> {
       });
       isNativeMongoConnected = true;
       storageMode = 'mongodb';
-      console.log('Connected to MongoDB Atlas / External MongoDB instance.');
+      console.log(
+        `Connected to MongoDB Atlas / External MongoDB instance (db: ${mongoose.connection.name}).`
+      );
       await seedInitialWorkspace();
       return;
     } catch (err) {
@@ -69,6 +71,8 @@ export async function connectDatabase(): Promise<void> {
 export const db = {
   isNativeConnected: () => isNativeMongoConnected,
   getStorageMode: () => storageMode,
+  getDatabaseName: () =>
+    storageMode === 'mongodb' ? mongoose.connection.name || 'default' : 'in-memory',
 
   users: {
     async findOneByEmail(email: string): Promise<IUser | null> {

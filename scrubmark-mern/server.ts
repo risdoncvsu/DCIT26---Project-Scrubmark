@@ -45,7 +45,11 @@ async function startServer() {
   });
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, storage: db.getStorageMode() });
+    res.json({
+      ok: true,
+      storage: db.getStorageMode(),
+      database: db.getDatabaseName(),
+    });
   });
 
   app.post('/api/auth/register', async (req, res) => {
@@ -70,6 +74,7 @@ async function startServer() {
       });
       res.status(201).json(user.toJSON());
     } catch (err) {
+      console.error('Register error:', err);
       res.status(500).json({ error: 'Failed to register user' });
     }
   });
@@ -86,6 +91,7 @@ async function startServer() {
       }
       res.json(user.toJSON());
     } catch (err) {
+      console.error('Login error:', err);
       res.status(500).json({ error: 'Failed to sign in' });
     }
   });
