@@ -1,6 +1,16 @@
 import React, { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { Film, ArrowRight, Play, CheckCircle2, Lock, Mail, User as UserIcon } from 'lucide-react';
+import {
+  Film,
+  ArrowRight,
+  Play,
+  CheckCircle2,
+  Lock,
+  Mail,
+  User as UserIcon,
+  Eye,
+  EyeOff,
+} from 'lucide-react';
 import type { User } from '../types.ts';
 
 interface AuthPageProps {
@@ -15,6 +25,7 @@ export function AuthPage({ mode, user, onLogin }: AuthPageProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [guestLinkInput, setGuestLinkInput] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -151,8 +162,8 @@ export function AuthPage({ mode, user, onLogin }: AuthPageProps) {
         </div>
       </header>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-6 lg:px-10 py-10 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-        <div className="lg:col-span-7 space-y-8">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-10 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start lg:items-center">
+        <div className="order-2 lg:order-1 lg:col-span-7 space-y-8">
           <div className="space-y-4">
             <div className="flex items-center gap-2 text-xs text-neutral-400 font-mono tabular-nums">
               <span>Frame-Accurate Video Review</span>
@@ -239,8 +250,8 @@ export function AuthPage({ mode, user, onLogin }: AuthPageProps) {
           </div>
         </div>
 
-        <div className="lg:col-span-5">
-          <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 sm:p-8 space-y-6">
+        <div className="order-1 lg:order-2 lg:col-span-5">
+          <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5 sm:p-8 space-y-5 sm:space-y-6">
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <h2 className="text-xl font-bold text-white">
@@ -319,6 +330,10 @@ export function AuthPage({ mode, user, onLogin }: AuthPageProps) {
                   <input
                     type="email"
                     required
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="editor@studio.com"
@@ -335,14 +350,27 @@ export function AuthPage({ mode, user, onLogin }: AuthPageProps) {
                     className="w-4 h-4 text-neutral-500 absolute left-3.5 top-1/2 -translate-y-1/2"
                   />
                   <input
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     required
                     minLength={6}
+                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="At least 6 characters"
-                    className="w-full h-11 bg-neutral-950 border border-neutral-800 focus:border-purple-500 rounded-xl pl-10 pr-3.5 text-sm text-white outline-none transition-colors"
+                    className="w-full h-11 bg-neutral-950 border border-neutral-800 focus:border-purple-500 rounded-xl pl-10 pr-11 text-sm text-white outline-none transition-colors"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    title={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 h-8 w-8 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white transition-colors cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
                 </div>
               </div>
 
