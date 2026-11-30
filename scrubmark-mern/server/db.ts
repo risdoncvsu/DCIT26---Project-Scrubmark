@@ -8,16 +8,11 @@ import { CommentModel, IComment } from './models/Comment.ts';
 let memoryServer: MongoMemoryServer | null = null;
 let isNativeMongoConnected = false;
 
-// Resilient Mongoose-backed document store used only if both MONGODB_URI and
-// local MongoMemoryServer binary download are unavailable in a restricted sandbox.
 const fallbackUsers = new Map<string, IUser>();
 const fallbackVideos = new Map<string, IVideo>();
 const fallbackComments = new Map<string, IComment>();
 
-// Prevent unhandled Mongoose connection error events from dumping stack traces to stderr
-mongoose.connection.on('error', () => {
-  // Handled via connectDatabase try/catch and automatic in-memory fallback
-});
+mongoose.connection.on('error', () => {});
 
 export async function connectDatabase(): Promise<void> {
   const uri = process.env.MONGODB_URI?.trim();

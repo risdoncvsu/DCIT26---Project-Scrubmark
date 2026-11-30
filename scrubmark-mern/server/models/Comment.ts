@@ -32,7 +32,6 @@ const CommentSchema = new Schema<IComment>(
   }
 );
 
-// Compound index to return review notes sorted along the video timeline
 CommentSchema.index({ video_id: 1, timestamp_seconds: 1, created_at: 1 });
 
 export const CommentModel =

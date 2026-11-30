@@ -30,7 +30,6 @@ async function startServer() {
   app.use(cors());
   app.use(express.json({ limit: '5mb' }));
 
-  // Identity Middleware (Supports Creator IDs and Guest Reviewer Headers)
   app.use((req, _res, next) => {
     const uid = req.headers['x-user-id'];
     const uname = req.headers['x-user-name'];
@@ -45,7 +44,6 @@ async function startServer() {
     next();
   });
 
-  // POST /api/auth/register
   app.post('/api/auth/register', async (req, res) => {
     try {
       const { name, email, password } = req.body;
@@ -72,7 +70,6 @@ async function startServer() {
     }
   });
 
-  // POST /api/auth/login
   app.post('/api/auth/login', async (req, res) => {
     try {
       const { email, password } = req.body;
@@ -89,7 +86,6 @@ async function startServer() {
     }
   });
 
-  // GET /api/auth/me
   app.get('/api/auth/me', async (req, res) => {
     if (!req.userId) return res.status(401).json({ error: 'Not authenticated' });
     try {
@@ -101,7 +97,6 @@ async function startServer() {
     }
   });
 
-  // GET /api/videos - List creator's video projects with comment counts
   app.get('/api/videos', async (req, res) => {
     if (!req.userId) return res.status(401).json({ error: 'Unauthorized' });
     try {
@@ -126,7 +121,6 @@ async function startServer() {
     }
   });
 
-  // POST /api/videos - Create a new video review room
   app.post('/api/videos', async (req, res) => {
     if (!req.userId) return res.status(401).json({ error: 'Unauthorized' });
     try {
@@ -157,7 +151,6 @@ async function startServer() {
     }
   });
 
-  // GET /api/videos/:id - Fetch single video project
   app.get('/api/videos/:id', async (req, res) => {
     try {
       const video = await db.videos.findById(req.params.id);
@@ -168,7 +161,6 @@ async function startServer() {
     }
   });
 
-  // DELETE /api/videos/:id - Delete video project & associated comments (Owner only)
   app.delete('/api/videos/:id', async (req, res) => {
     if (!req.userId) return res.status(401).json({ error: 'Unauthorized' });
     try {
@@ -185,7 +177,6 @@ async function startServer() {
     }
   });
 
-  // GET /api/videos/:id/comments - List timestamped comments for a video
   app.get('/api/videos/:id/comments', async (req, res) => {
     try {
       const comments = await db.comments.findByVideoId(req.params.id);
@@ -195,7 +186,6 @@ async function startServer() {
     }
   });
 
-  // POST /api/videos/:id/comments - Add a timestamped note (Creator or Guest Reviewer)
   app.post('/api/videos/:id/comments', async (req, res) => {
     try {
       const { content, timestamp_seconds } = req.body;
@@ -219,7 +209,6 @@ async function startServer() {
     }
   });
 
-  // PATCH /api/comments/:id/resolve - Toggle comment resolution (Owner only)
   app.patch('/api/comments/:id/resolve', async (req, res) => {
     if (!req.userId) return res.status(401).json({ error: 'Unauthorized' });
     try {
@@ -241,7 +230,6 @@ async function startServer() {
     }
   });
 
-  // DELETE /api/comments/:id - Delete a review note (Author or Video Owner)
   app.delete('/api/comments/:id', async (req, res) => {
     if (!req.userId) return res.status(401).json({ error: 'Unauthorized' });
     try {
@@ -263,7 +251,6 @@ async function startServer() {
     }
   });
 
-  // Mount Vite in development or static dist in production
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
       server: { middlewareMode: true },
