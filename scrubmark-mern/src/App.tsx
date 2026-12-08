@@ -12,6 +12,7 @@ import { buildAuthHeaders } from './utils.ts';
 import { AuthPage } from './pages/AuthPage.tsx';
 import { DashboardPage } from './pages/DashboardPage.tsx';
 import { VideoReviewPage } from './pages/VideoReviewPage.tsx';
+import { NotFoundPage } from './pages/NotFoundPage.tsx';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -126,7 +127,7 @@ export default function App() {
           path="/review/:videoId"
           element={<VideoReviewPage user={user} onLogin={handleLogin} />}
         />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>
   );

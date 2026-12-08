@@ -4,7 +4,6 @@ import YouTube, { YouTubeProps } from 'react-youtube';
 import {
   ArrowLeft,
   MessageSquare,
-  CheckCircle2,
   Play,
   Pause,
   Share2,
@@ -13,11 +12,11 @@ import {
   RotateCw,
   ChevronUp,
   ChevronDown,
-  Trash2,
 } from 'lucide-react';
 import clsx from 'clsx';
 import type { User, Video, Comment } from '../types.ts';
 import { formatTime, buildAuthHeaders } from '../utils.ts';
+import { ReviewNoteItem } from '../components/ReviewNoteItem.tsx';
 
 interface VideoReviewPageProps {
   user: User | null;
@@ -282,6 +281,18 @@ export function VideoReviewPage({ user, onLogin }: VideoReviewPageProps) {
     }
   };
 
+  const editComment = async (commentId: string, content: string) => {
+    const res = await fetch(`/api/comments/${encodeURIComponent(commentId)}`, {
+      method: 'PATCH',
+      headers: buildAuthHeaders(user, true),
+      body: JSON.stringify({ content }),
+    });
+    if (res.ok) {
+      const updated = await res.json();
+      setComments((prev) => prev.map((c) => (c.id === commentId ? updated : c)));
+    }
+  };
+
   const deleteComment = async (commentId: string) => {
     const res = await fetch(`/api/comments/${encodeURIComponent(commentId)}`, {
       method: 'DELETE',
@@ -532,76 +543,19 @@ export function VideoReviewPage({ user, onLogin }: VideoReviewPageProps) {
                     : 'No resolved notes yet.'}
                 </p>
               ) : (
-                displayedNotes.map((note) => {
-                  const canDelete = isOwner || note.user_id === user.id;
-                  const isNearCurrentFrame =
-                    Math.abs(note.timestamp_seconds - currentTimestamp) < 1.5;
-                  return (
-                    <div
-                      key={note.id}
-                      onClick={() => jumpToTime(note.timestamp_seconds)}
-                      className={clsx(
-                        'p-3 rounded-xl border transition-colors cursor-pointer',
-                        isNearCurrentFrame
-                          ? 'bg-neutral-950 border-purple-500/70'
-                          : 'bg-neutral-950/70 hover:bg-neutral-950 border-neutral-800 hover:border-purple-500/50'
-                      )}
-                    >
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <div className="flex items-center gap-2 text-xs">
-                          <span className="font-mono tabular-nums font-semibold text-purple-300">
-                            {formatTime(note.timestamp_seconds)}
-                          </span>
-                          <span className="text-neutral-600" aria-hidden="true">
-                            ·
-                          </span>
-                          <span className="font-medium text-neutral-300">{note.author_name}</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          {isOwner && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                resolveComment(note.id);
-                              }}
-                              className={clsx(
-                                'min-h-[34px] min-w-[34px] -m-1 flex items-center justify-center transition-colors cursor-pointer rounded-lg',
-                                note.is_resolved
-                                  ? 'text-emerald-400 hover:text-neutral-400'
-                                  : 'text-neutral-500 hover:text-emerald-400'
-                              )}
-                              title={note.is_resolved ? 'Reopen note' : 'Mark resolved'}
-                            >
-                              <CheckCircle2 size={15} />
-                            </button>
-                          )}
-                          {canDelete && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                deleteComment(note.id);
-                              }}
-                              className="min-h-[34px] min-w-[34px] -m-1 flex items-center justify-center text-neutral-600 hover:text-red-400 transition-colors cursor-pointer rounded-lg"
-                              title="Delete note"
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                      <p
-                        className={clsx(
-                          'text-xs sm:text-sm leading-relaxed',
-                          note.is_resolved ? 'line-through text-neutral-500' : 'text-neutral-200'
-                        )}
-                      >
-                        {note.content}
-                      </p>
-                    </div>
-                  );
-                })
+                displayedNotes.map((note) => (
+                  <ReviewNoteItem
+                    key={note.id}
+                    note={note}
+                    isNearCurrentFrame={Math.abs(note.timestamp_seconds - currentTimestamp) < 1.5}
+                    isOwner={isOwner}
+                    isAuthor={note.user_id === user.id}
+                    onJump={jumpToTime}
+                    onToggleResolve={resolveComment}
+                    onEdit={editComment}
+                    onDelete={deleteComment}
+                  />
+                ))
               )}
             </div>
           )}

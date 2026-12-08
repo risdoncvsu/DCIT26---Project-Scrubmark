@@ -149,6 +149,22 @@ export const db = {
       return doc;
     },
 
+    async updateById(
+      id: string,
+      data: { project_name?: string; youtube_video_id?: string; source_type?: 'youtube' | 'google_drive' }
+    ): Promise<IVideo | null> {
+      if (db.isNativeConnected()) {
+        if (!mongoose.Types.ObjectId.isValid(id)) return null;
+        return VideoModel.findByIdAndUpdate(id, { $set: data }, { new: true });
+      }
+      const video = fallbackVideos.get(id);
+      if (!video) return null;
+      if (data.project_name !== undefined) video.project_name = data.project_name;
+      if (data.youtube_video_id !== undefined) video.youtube_video_id = data.youtube_video_id;
+      if (data.source_type !== undefined) video.source_type = data.source_type;
+      return video;
+    },
+
     async deleteById(id: string): Promise<void> {
       if (db.isNativeConnected()) {
         await VideoModel.findByIdAndDelete(id);
@@ -206,6 +222,17 @@ export const db = {
       if (err) throw err;
       fallbackComments.set(doc._id.toString(), doc);
       return doc;
+    },
+
+    async updateContent(id: string, content: string): Promise<IComment | null> {
+      if (db.isNativeConnected()) {
+        if (!mongoose.Types.ObjectId.isValid(id)) return null;
+        return CommentModel.findByIdAndUpdate(id, { $set: { content } }, { new: true });
+      }
+      const comment = fallbackComments.get(id);
+      if (!comment) return null;
+      comment.content = content;
+      return comment;
     },
 
     async toggleResolve(id: string): Promise<IComment | null> {

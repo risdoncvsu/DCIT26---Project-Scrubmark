@@ -171,6 +171,47 @@ async function startServer() {
     }
   });
 
+  app.patch('/api/videos/:id', async (req, res) => {
+    if (!req.userId) return res.status(401).json({ error: 'Unauthorized' });
+    try {
+      const video = await db.videos.findById(req.params.id);
+      if (!video) return res.status(404).json({ error: 'Video not found' });
+      if (video.user_id !== req.userId) {
+        return res.status(403).json({ error: 'Only the project owner can update this video' });
+      }
+      const { project_name, youtube_video_id, source_type } = req.body;
+      const updates: {
+        project_name?: string;
+        youtube_video_id?: string;
+        source_type?: 'youtube' | 'google_drive';
+      } = {};
+      if (typeof project_name === 'string' && project_name.trim()) {
+        updates.project_name = project_name.trim();
+      }
+      if (typeof youtube_video_id === 'string' && youtube_video_id.trim()) {
+        updates.youtube_video_id = youtube_video_id.trim();
+        updates.source_type =
+          source_type === 'google_drive' || updates.youtube_video_id.length > 20
+            ? 'google_drive'
+            : 'youtube';
+      }
+      if (Object.keys(updates).length === 0) {
+        return res.status(400).json({ error: 'No valid update fields provided' });
+      }
+      const updated = await db.videos.updateById(req.params.id, updates);
+      if (!updated) return res.status(404).json({ error: 'Video not found' });
+      const comments = await db.comments.findByVideoId(req.params.id);
+      res.json({
+        ...updated.toJSON(),
+        active_notes_count: comments.filter((c) => !c.is_resolved).length,
+        resolved_notes_count: comments.filter((c) => c.is_resolved).length,
+        total_notes_count: comments.length,
+      });
+    } catch {
+      res.status(500).json({ error: 'Failed to update video project' });
+    }
+  });
+
   app.delete('/api/videos/:id', async (req, res) => {
     if (!req.userId) return res.status(401).json({ error: 'Unauthorized' });
     try {
@@ -216,6 +257,26 @@ async function startServer() {
       res.status(201).json(comment.toJSON());
     } catch {
       res.status(500).json({ error: 'Failed to post review note' });
+    }
+  });
+
+  app.patch('/api/comments/:id', async (req, res) => {
+    if (!req.userId) return res.status(401).json({ error: 'Unauthorized' });
+    try {
+      const comment = await db.comments.findById(req.params.id);
+      if (!comment) return res.status(404).json({ error: 'Comment not found' });
+      if (comment.user_id !== req.userId) {
+        return res.status(403).json({ error: 'Only the note author can edit this note' });
+      }
+      const { content } = req.body;
+      if (!content || !String(content).trim()) {
+        return res.status(400).json({ error: 'Comment content is required' });
+      }
+      const updated = await db.comments.updateContent(req.params.id, String(content).trim());
+      if (!updated) return res.status(404).json({ error: 'Comment not found' });
+      res.json(updated.toJSON());
+    } catch {
+      res.status(500).json({ error: 'Failed to update review note' });
     }
   });
 
